@@ -57,22 +57,30 @@ export default function LoginForm() {
         } else {
           dispatch(loginFailure('No token received from server'));
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
+        // Narrow unknown error using runtime checks to avoid `any`.
         console.error('Login error:', err);
-        
+
         let errorMessage = 'Login failed. Please check your credentials and try again.';
-        
-        if (err.response) {
-          errorMessage = err.response.data?.message 
-            || err.response.data?.error 
-            || err.message 
+
+        // Axios errors often have `response` or `request` properties.
+        const maybeAxiosError = err as {
+          response?: { data?: { message?: string; error?: string } };
+          request?: unknown;
+          message?: string;
+        };
+
+        if (maybeAxiosError.response) {
+          errorMessage = maybeAxiosError.response.data?.message
+            || maybeAxiosError.response.data?.error
+            || maybeAxiosError.message
             || errorMessage;
-        } else if (err.request) {
+        } else if (maybeAxiosError.request) {
           errorMessage = 'No response from server. Please check your connection.';
-        } else {
-          errorMessage = err.message || errorMessage;
+        } else if (maybeAxiosError.message) {
+          errorMessage = maybeAxiosError.message;
         }
-        
+
         dispatch(loginFailure(errorMessage));
       }
     }
